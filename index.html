@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ExamTym - Advanced Test Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; user-select: none; background-color: #f0f0f0; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a8a8a8; }
+
+        /* Palette Status Colors */
+        .status-answered { background-color: #22c55e; color: white; border-color: #22c55e; } /* Green */
+        .status-not_answered { background-color: #ef4444; color: white; border-color: #ef4444; } /* Red */
+        .status-marked { background-color: #9333ea; color: white; border-color: #9333ea; border-radius: 50%; } /* Purple */
+        .status-marked_answered { background-color: #9333ea; color: white; border-color: #9333ea; position: relative; } /* Purple */
+        .status-marked_answered::after { content: '✔'; position: absolute; bottom: -4px; right: -2px; font-size: 8px; color: #22c55e; background: white; border-radius: 50%; padding: 0 2px; }
+        .status-not_visited { background-color: white; color: black; border-color: #d1d5db; } /* White/Gray */
+        .current-question { border: 2px solid #2563eb !important; transform: scale(1.1); box-shadow: 0 0 5px rgba(37, 99, 235, 0.5); }
+    </style>
+</head>
+<body class="h-[100dvh] flex flex-col overflow-hidden">
+
+    <div id="root" class="h-full flex flex-col"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+// =================================================================
+        // 📚 TEST DATA (NTA CUET PG COMMERCE - MARKETING MANAGEMENT)
+        // =================================================================
+        const TEST_DATA = {
+            title: "NTA CUET PG COMMERCE - MARKETING MANAGEMENT",
+            organization: "EXAMTYM",
+            durationMinutes: 35,
+            totalMarks: 120,
+            marksForCorrect: 4,
+            marksForWrong: 1,
+            questions: [
+                {
+                    id: 1,
+                    question: "The 'Societal Marketing Concept' emphasizes that an organization should:",
+                    options: [
+                        { id: "1", text: "Focus solely on maximizing profit through high sales volume." },
+                        { id: "2", text: "Focus on satisfying customer needs while preserving the consumer's and society's well-being." },
+                        { id: "3", text: "Focus on aggressive selling and promotion efforts." },
+                        { id: "4", text: "Focus on producing goods at the lowest possible cost." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Societal Marketing Concept holds that a company's marketing decisions should consider consumer wants, the company's requirements, consumers' long-run interests, and society's long-run interests. It questions whether the pure marketing concept overlooks possible conflicts between consumer short-run wants and long-run welfare."
+                },
+                {
+                    id: 2,
+                    question: "Which of the following is NOT one of the 4Ps of the Marketing Mix?",
+                    options: [
+                        { id: "1", text: "Product" },
+                        { id: "2", text: "Price" },
+                        { id: "3", text: "People" },
+                        { id: "4", text: "Place" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The traditional Marketing Mix (McCarthy's 4Ps) consists of Product, Price, Place, and Promotion. 'People' is part of the extended 7Ps mix used primarily for Service Marketing (along with Process and Physical Evidence)."
+                },
+                {
+                    id: 3,
+                    question: "The process of dividing a heterogeneous market into distinct groups of buyers who have different needs, characteristics, or behaviors is called:",
+                    options: [
+                        { id: "1", text: "Market Targeting" },
+                        { id: "2", text: "Market Segmentation" },
+                        { id: "3", text: "Market Positioning" },
+                        { id: "4", text: "Mass Marketing" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Market Segmentation is the process of dividing a broad consumer or business market into sub-groups of consumers (segments) based on some type of shared characteristics. Targeting involves selecting one or more of these segments to enter, and Positioning involves establishing a clear image in the minds of those consumers."
+                },
+                {
+                    id: 4,
+                    question: "A brand name, term, sign, symbol, or design, or a combination of them, intended to identify the goods or services of one seller and to differentiate them from those of competitors is known as:",
+                    options: [
+                        { id: "1", text: "Patent" },
+                        { id: "2", text: "Copyright" },
+                        { id: "3", text: "Brand" },
+                        { id: "4", text: "Trade Secret" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "A Brand is a name, term, design, symbol, or any other feature that identifies one seller's good or service as distinct from those of other sellers. It is a key tool for creating product differentiation and customer loyalty."
+                },
+                {
+                    id: 5,
+                    question: "In the Product Life Cycle (PLC), the stage characterized by rapid market acceptance and increasing profits is called:",
+                    options: [
+                        { id: "1", text: "Introduction Stage" },
+                        { id: "2", text: "Growth Stage" },
+                        { id: "3", text: "Maturity Stage" },
+                        { id: "4", text: "Decline Stage" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "The Growth Stage is marked by a sharp rise in sales. Early adopters continue to buy, and later buyers start following their lead. Profits rise during this stage as promotion costs are spread over a large volume and unit manufacturing costs fall."
+                },
+                {
+                    id: 6,
+                    question: "Which pricing strategy involves setting a high price for a new product to skim maximum revenues layer by layer from the segments willing to pay the high price?",
+                    options: [
+                        { id: "1", text: "Market Penetration Pricing" },
+                        { id: "2", text: "Market Skimming Pricing" },
+                        { id: "3", text: "Cost-Plus Pricing" },
+                        { id: "4", text: "Going-Rate Pricing" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Market Skimming Pricing involves setting a high initial price to 'skim' revenues from the market. It makes sense only if the product’s quality and image support its higher price, and enough buyers want the product at that price (e.g., Apple iPhone launches)."
+                },
+                {
+                    id: 7,
+                    question: "The sequence of stages a consumer goes through in a complex purchase decision is best described by the AIDA model. What does AIDA stand for?",
+                    options: [
+                        { id: "1", text: "Awareness, Interest, Desire, Action" },
+                        { id: "2", text: "Attention, Interest, Desire, Action" },
+                        { id: "3", text: "Awareness, Interaction, Decision, Action" },
+                        { id: "4", text: "Attention, Interaction, Desire, Acquisition" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "AIDA stands for Attention (or Awareness), Interest, Desire, and Action. It is a classic model in marketing and advertising that describes the steps or stages that occur from the time when a consumer first becomes aware of a product or brand to when the consumer actually purchases it."
+                },
+                {
+                    id: 8,
+                    question: "Which distribution channel involves no intermediaries between the producer and the consumer?",
+                    options: [
+                        { id: "1", text: "One-level channel" },
+                        { id: "2", text: "Two-level channel" },
+                        { id: "3", text: "Zero-level channel" },
+                        { id: "4", text: "Three-level channel" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "A Zero-level channel (or Direct Marketing Channel) consists of a manufacturer selling directly to the final consumer. Examples include door-to-door sales, home parties, mail order, telemarketing, and manufacturer-owned stores."
+                },
+                {
+                    id: 9,
+                    question: "\"Green Marketing\" refers to:",
+                    options: [
+                        { id: "1", text: "Marketing of agricultural products." },
+                        { id: "2", text: "Marketing of products that are presumed to be environmentally safe." },
+                        { id: "3", text: "Marketing of gardening tools." },
+                        { id: "4", text: "Marketing primarily in rural areas." }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Green Marketing refers to the process of selling products and/or services based on their environmental benefits. Such a product or service may be environmentally friendly in itself or produced in an environmentally friendly way (e.g., organic food, recyclable packaging)."
+                },
+                {
+                    id: 10,
+                    question: "Match the Segmentation Basis with the Variable:\n\nList I (Basis)\nA. Geographic\nB. Demographic\nC. Psychographic\nD. Behavioral\n\nList II (Variable)\nI. Lifestyle, Personality\nII. User Status, Usage Rate\nIII. Age, Gender, Income\nIV. Region, Climate, Density",
+                    options: [
+                        { id: "1", text: "A-IV, B-III, C-I, D-II" },
+                        { id: "2", text: "A-IV, B-II, C-III, D-I" },
+                        { id: "3", text: "A-III, B-IV, C-I, D-II" },
+                        { id: "4", text: "A-I, B-II, C-III, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Geographic segmentation uses variables like nations, regions, cities, or climate (IV). Demographic uses age, gender, income, education (III). Psychographic uses social class, lifestyle, or personality characteristics (I). Behavioral uses knowledge, attitudes, uses, or responses to a product (II)."
+                },
+                {
+                    id: 11,
+                    question: "Arrange the stages of the \"New Product Development Process\" in the correct chronological order:\nA. Idea Screening\nB. Idea Generation\nC. Concept Development and Testing\nD. Market Strategy Development",
+                    options: [
+                        { id: "1", text: "B, A, C, D" },
+                        { id: "2", text: "A, B, C, D" },
+                        { id: "3", text: "B, C, A, D" },
+                        { id: "4", text: "B, A, D, C" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The logical sequence is: 1. Idea Generation: Systematic search for new product ideas. 2. Idea Screening: Spotting good ideas and dropping poor ones. 3. Concept Development & Testing: Developing the idea into a product concept. 4. Market Strategy Development: Designing an initial marketing strategy."
+                },
+                {
+                    id: 12,
+                    question: "Statement I: Advertising is a non-personal form of communication paid for by an identified sponsor.\nStatement II: Publicity is a non-personal form of communication that is not directly paid for by the organization.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Both definitions are standard. Advertising is 'Paid' and 'Non-personal' (TV ads, billboards). Publicity involves getting editorial space (news stories) without paying for the space directly, although the company may pay for a PR team to generate it."
+                },
+                {
+                    id: 13,
+                    question: "Match the Product Level with its Description:\n\nList I (Product Level)\nA. Core Benefit\nB. Actual Product\nC. Augmented Product\nD. Potential Product\n\nList II (Description)\nI. Non-physical attributes like warranty, delivery\nII. The fundamental need the customer satisfies\nIII. Physical attributes like design, quality, packaging\nIV. Future transformations the product might undergo",
+                    options: [
+                        { id: "1", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "4", text: "A-III, B-II, C-IV, D-I" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Core Benefit is the basic problem-solving service (e.g., sleep for a hotel). Actual Product is the tangible features (bed, room). Augmented Product adds services (free breakfast, warranty). Potential Product encompasses all possible future augmentations."
+                },
+                {
+                    id: 14,
+                    question: "In the context of the BCG Matrix, \"Cash Cows\" are products with:",
+                    options: [
+                        { id: "1", text: "High Market Growth and High Market Share" },
+                        { id: "2", text: "Low Market Growth and High Market Share" },
+                        { id: "3", text: "High Market Growth and Low Market Share" },
+                        { id: "4", text: "Low Market Growth and Low Market Share" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Cash Cows are low-growth, high-share businesses or products. Because of their high market share in a mature industry (low growth), they produce a lot of cash that the company uses to pay bills and support other business units (like Stars or Question Marks)."
+                },
+                {
+                    id: 15,
+                    question: "Statement I: Packaging is often referred to as the \"Silent Salesman.\"\nStatement II: Labeling acts as a legal requirement but has no marketing function.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Statement I is correct; packaging attracts attention and describes the product, effectively selling it on the shelf. Statement II is incorrect; labeling performs vital marketing functions like identifying the product, grading it, describing it, and promoting it, in addition to meeting legal requirements (e.g., FSSAI)."
+                },
+                {
+                    id: 16,
+                    question: "Match the Marketing Orientation with its Philosophy:\n\nList I (Concept)\nA. Production Concept\nB. Product Concept\nC. Selling Concept\nD. Marketing Concept\n\nList II (Focus)\nI. Focus on aggressive selling/promotion\nII. Focus on high production efficiency/low cost\nIII. Focus on product quality/performance\nIV. Focus on customer needs/satisfaction",
+                    options: [
+                        { id: "1", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "4", text: "A-III, B-II, C-I, D-IV" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Production Concept assumes consumers want cheap/available goods (Efficiency). Product Concept assumes they want quality/features (Quality). Selling Concept assumes they won't buy enough without push (Hard Sell). Marketing Concept assumes success comes from satisfying needs better than competitors (Customer-Centric)."
+                },
+                {
+                    id: 17,
+                    question: "Which of the following is an example of \"Psychological Pricing\"?",
+                    options: [
+                        { id: "1", text: "Setting price at ₹999 instead of ₹1000." },
+                        { id: "2", text: "Setting price based on competitor's price." },
+                        { id: "3", text: "Setting price based on cost plus mark-up." },
+                        { id: "4", text: "Setting different prices for different locations." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "This is known as 'Odd Pricing' or 'Charm Pricing.' It is a psychological pricing strategy where prices are set just below a round number (e.g., ₹99 or ₹999). Consumers perceive ₹999 as being significantly lower than ₹1000, falling into the '900s' range rather than the '1000s'."
+                },
+                {
+                    id: 18,
+                    question: "Statement I: Brand Equity refers to the added value endowed on products and services.\nStatement II: A brand with high equity has low customer loyalty.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Statement I is correct; Brand Equity is the premium value a company generates from a product with a recognizable name compared to a generic equivalent. Statement II is incorrect; high brand equity is strongly associated with high customer loyalty, brand awareness, and perceived quality."
+                },
+                {
+                    id: 19,
+                    question: "Arrange the hierarchy of Maslow's Needs from lowest (basic) to highest:\nA. Esteem Needs\nB. Physiological Needs\nC. Self-actualization Needs\nD. Safety Needs\nE. Social Needs",
+                    options: [
+                        { id: "1", text: "B, D, E, A, C" },
+                        { id: "2", text: "B, E, D, A, C" },
+                        { id: "3", text: "D, B, E, A, C" },
+                        { id: "4", text: "B, D, A, E, C" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Abraham Maslow's hierarchy of needs is arranged as: 1. Physiological (Hunger, Thirst) 2. Safety (Security, Protection) 3. Social (Sense of Belonging, Love) 4. Esteem (Self-esteem, Status) 5. Self-actualization (Self-development)."
+                },
+                {
+                    id: 20,
+                    question: "Match the Advertising Media with its limitation:\n\nList I (Media)\nA. Television\nB. Radio\nC. Newspaper\nD. Outdoor (Billboards)\n\nList II (Limitation)\nI. Short life, poor reproduction quality\nII. High absolute cost, high clutter\nIII. Audio only, fleeting exposure\nIV. Limited audience selectivity, creative limitations",
+                    options: [
+                        { id: "1", text: "A-II, B-III, C-I, D-IV" },
+                        { id: "2", text: "A-I, B-II, C-III, D-IV" },
+                        { id: "3", text: "A-II, B-I, C-III, D-IV" },
+                        { id: "4", text: "A-III, B-II, C-IV, D-I" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "TV has high costs and clutter (II). Radio is audio-only (III). Newspapers have a short lifespan (read once and discarded) and poor print quality compared to magazines (I). Billboards have limited creativity (static) and cannot target specific demographics easily (IV)."
+                },
+                {
+                    id: 21,
+                    question: "Statement I: In \"Exclusive Distribution,\" the manufacturer gives a limited number of dealers the sole right to distribute the company's products in their territories.\nStatement II: This strategy is typically used for convenience goods like toothpaste and soap.",
+                    options: [
+                        { id: "1", text: "Both Statement I and II are correct." },
+                        { id: "2", text: "Both Statement I and II are incorrect." },
+                        { id: "3", text: "Statement I is correct but Statement II is incorrect." },
+                        { id: "4", text: "Statement I is incorrect but Statement II is correct." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Statement I is correct; Exclusive Distribution involves severely limiting the number of intermediaries (e.g., luxury cars). Statement II is incorrect; Convenience goods (soap, toothpaste) require Intensive Distribution (available everywhere), not exclusive distribution."
+                },
+                {
+                    id: 22,
+                    question: "Which of the following is NOT a variable in the \"Micro Environment\" of marketing?",
+                    options: [
+                        { id: "1", text: "Suppliers" },
+                        { id: "2", text: "Customers" },
+                        { id: "3", text: "Technological Forces" },
+                        { id: "4", text: "Competitors" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "The Marketing Environment consists of Micro and Macro environments. Micro: Actors close to the company (Company, Suppliers, Intermediaries, Customers, Competitors, Publics). Macro: Larger societal forces (Demographic, Economic, Natural, Technological, Political, Cultural)."
+                },
+                {
+                    id: 23,
+                    question: "The \"Product-Market Expansion Grid\" (Ansoff Matrix) suggests four strategies. Which strategy involves selling existing products to new markets?",
+                    options: [
+                        { id: "1", text: "Market Penetration" },
+                        { id: "2", text: "Product Development" },
+                        { id: "3", text: "Market Development" },
+                        { id: "4", text: "Diversification" }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Existing Product + Existing Market = Market Penetration. Existing Product + New Market = Market Development. New Product + Existing Market = Product Development. New Product + New Market = Diversification."
+                },
+                {
+                    id: 24,
+                    question: "Service Marketing has 3 additional Ps compared to Product Marketing. They are:",
+                    options: [
+                        { id: "1", text: "People, Process, Physical Evidence" },
+                        { id: "2", text: "People, Promotion, Packaging" },
+                        { id: "3", text: "Process, Price, Physical Distribution" },
+                        { id: "4", text: "People, Planning, Presentation" }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Due to the intangibility and inseparability of services, the mix is expanded to 7Ps: People: Employees/Customers involved in service delivery. Process: The flow of activities/procedures. Physical Evidence: The environment in which the service is delivered (decor, uniform)."
+                },
+                {
+                    id: 25,
+                    question: "Assertion (A): Marketing Myopia is a short-sighted approach to marketing that focuses on the needs of the company instead of defining the company and its products in terms of the customers' needs and wants.\nReason (R): It occurs when sellers pay more attention to the specific products they offer than to the benefits and experiences produced by these products.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "Theodore Levitt coined the term. Companies suffering from marketing myopia focus on their product (e.g., 'We make trains') rather than the underlying customer need (e.g., 'We provide transportation'). This leads to failure when a new technology solves the need better (e.g., Airlines vs Trains). The reason correctly explains the mechanism of the assertion."
+                },
+                {
+                    id: 26,
+                    question: "Case Study: A company X manufactures high-end watches. It decides to set a very high price to create an image of superior quality and exclusivity. As the demand increases, the company plans to increase the price further to maintain exclusivity. This phenomenon contradicts the Law of Demand and is associated with:",
+                    options: [
+                        { id: "1", text: "Giffen Goods" },
+                        { id: "2", text: "Veblen Goods" },
+                        { id: "3", text: "Inferior Goods" },
+                        { id: "4", text: "FMCG Goods" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Veblen Goods (named after Thorstein Veblen) are luxury goods for which demand increases as the price increases, due to an exclusive nature and appeal as a status symbol. A price drop might actually lower demand because the 'snob value' is lost."
+                },
+                {
+                    id: 27,
+                    question: "Numerical Application (Break-Even Pricing):\nA firm has Fixed Costs of ₹5,00,000. Variable Cost per unit is ₹20. The firm wants to target a Break-Even volume of 25,000 units. What should be the Selling Price per unit?",
+                    options: [
+                        { id: "1", text: "₹20" },
+                        { id: "2", text: "₹40" },
+                        { id: "3", text: "₹50" },
+                        { id: "4", text: "₹30" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "At Break-Even Point (BEP): Total Revenue = Total Cost. BEP (Units) = Fixed Cost / Contribution per unit (SP - VC). 25,000 = 5,00,000 / (SP - 20). SP - 20 = 5,00,000 / 25,000 = 20. SP = 20 + 20 = ₹40."
+                },
+                {
+                    id: 28,
+                    question: "Assertion (A): Under the \"Selling Concept,\" the firm assumes that consumers will typically show buying inertia or resistance and must be coaxed into buying.\nReason (R): This concept is most aggressively practiced with \"unsought goods\" like life insurance or encyclopedias.",
+                    options: [
+                        { id: "1", text: "Both (A) and (R) are correct and (R) is the correct explanation of (A)." },
+                        { id: "2", text: "Both (A) and (R) are correct but (R) is NOT the correct explanation of (A)." },
+                        { id: "3", text: "(A) is correct but (R) is incorrect." },
+                        { id: "4", text: "(A) is incorrect but (R) is correct." }
+                    ],
+                    correctAnswer: "1",
+                    explanation: "The Selling Concept holds that consumers won't buy enough unless the firm undertakes a large-scale selling and promotion effort. This is indeed most applicable to 'unsought goods'—goods that buyers do not normally think of buying (Reason R). The assertion correctly describes the assumption behind this aggressive push."
+                },
+                {
+                    id: 29,
+                    question: "Which of the following scenarios best illustrates \"Cognitive Dissonance\" in marketing?",
+                    options: [
+                        { id: "1", text: "A customer buys a car and feels happy about the purchase." },
+                        { id: "2", text: "A customer buys a cheaper brand of soap because the usual brand was out of stock." },
+                        { id: "3", text: "A customer buys a high-end laptop but later worries if they made the right choice or if they spent too much." },
+                        { id: "4", text: "A customer refuses to buy a product because of its high price." }
+                    ],
+                    correctAnswer: "3",
+                    explanation: "Cognitive Dissonance is buyer discomfort caused by post-purchase conflict. After a major purchase (especially expensive or high-involvement ones), consumers often feel uneasy about the drawbacks of the chosen brand and the benefits of the brands not chosen. Marketers use post-purchase communication to reduce this."
+                },
+                {
+                    id: 30,
+                    question: "In the context of Distribution Channels, \"Channel Conflict\" occurring between different levels of the same channel (e.g., Manufacturer vs. Retailer) is known as:",
+                    options: [
+                        { id: "1", text: "Horizontal Conflict" },
+                        { id: "2", text: "Vertical Conflict" },
+                        { id: "3", text: "Multi-channel Conflict" },
+                        { id: "4", text: "Lateral Conflict" }
+                    ],
+                    correctAnswer: "2",
+                    explanation: "Vertical Conflict: Conflict between different levels of the same channel (e.g., Toy manufacturer vs. its retail dealers). Horizontal Conflict: Conflict between members at the same level (e.g., One Pizza Hut franchisee complaining about another). Multi-channel Conflict: Conflict when the manufacturer establishes two or more channels that compete."
+                }
+            ]
+        };
+
+        // --- ICONS ---
+        const Icons = {
+            Menu: () => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            Info: () => <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            User: () => <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+        };
+
+        // --- MAIN COMPONENT ---
+        const App = () => {
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [answers, setAnswers] = useState({}); // { qId: optionId }
+            const [status, setStatus] = useState({});   // { qId: 'visited' | 'answered' | 'marked' | 'marked_answered' }
+            const [timeLeft, setTimeLeft] = useState(TEST_DATA.durationMinutes * 60);
+            const [isSubmitted, setIsSubmitted] = useState(false);
+            const [isPaletteOpen, setIsPaletteOpen] = useState(false); // Mobile drawer
+
+            // Initialize status
+            useEffect(() => {
+                const initStatus = {};
+                TEST_DATA.questions.forEach((q, i) => {
+                    initStatus[q.id] = i === 0 ? 'not_answered' : 'not_visited';
+                });
+                setStatus(initStatus);
+            }, []);
+
+            // Timer
+            useEffect(() => {
+                if (isSubmitted) return;
+                const timer = setInterval(() => {
+                    setTimeLeft(prev => {
+                        if (prev <= 0) {
+                            handleSubmit();
+                            return 0;
+                        }
+                        return prev - 1;
+                    });
+                }, 1000);
+                return () => clearInterval(timer);
+            }, [isSubmitted]);
+
+            const formatTime = (seconds) => {
+                const h = Math.floor(seconds / 3600);
+                const m = Math.floor((seconds % 3600) / 60);
+                const s = seconds % 60;
+                return `${h > 0 ? h + ':' : ''}${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            };
+
+            // Logic for Status Updates
+            const updateStatus = (qid, newStatus) => {
+                setStatus(prev => ({
+                    ...prev,
+                    [qid]: newStatus
+                }));
+            };
+
+            const handleOptionSelect = (optId) => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => ({ ...prev, [currentQ.id]: optId }));
+                // Immediate update to "Not Answered" -> "Answered" is handled on navigation or explicit save, 
+                // but usually clicking an option visually selects it.
+            };
+
+            const handleSaveAndNext = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'answered');
+                } else {
+                    updateStatus(currentQ.id, 'not_answered');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleMarkForReview = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                if (answers[currentQ.id]) {
+                    updateStatus(currentQ.id, 'marked_answered');
+                } else {
+                    updateStatus(currentQ.id, 'marked');
+                }
+                
+                if (currentQIndex < TEST_DATA.questions.length - 1) {
+                    const nextQ = TEST_DATA.questions[currentQIndex + 1];
+                    if (status[nextQ.id] === 'not_visited') {
+                         updateStatus(nextQ.id, 'not_answered');
+                    }
+                    setCurrentQIndex(prev => prev + 1);
+                }
+            };
+
+            const handleClearResponse = () => {
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                setAnswers(prev => {
+                    const newAns = { ...prev };
+                    delete newAns[currentQ.id];
+                    return newAns;
+                });
+                updateStatus(currentQ.id, 'not_answered');
+            };
+
+            const handlePaletteClick = (index) => {
+                // Update current question status before leaving if it was visited
+                const currentQ = TEST_DATA.questions[currentQIndex];
+                // If we are leaving a question we simply visited but didn't answer/mark, it becomes "Not Answered" (Red)
+                if (status[currentQ.id] === 'not_visited' || (status[currentQ.id] === 'not_answered' && !answers[currentQ.id])) {
+                     updateStatus(currentQ.id, 'not_answered');
+                }
+
+                // Update target question to visited/not answered if it was white
+                const targetQ = TEST_DATA.questions[index];
+                if (status[targetQ.id] === 'not_visited') {
+                    updateStatus(targetQ.id, 'not_answered');
+                }
+                
+                setCurrentQIndex(index);
+                setIsPaletteOpen(false); // Close drawer on mobile
+            };
+
+            const handleSubmit = () => {
+                if (confirm("Are you sure you want to submit the test?")) {
+                    setIsSubmitted(true);
+                }
+            };
+
+            // Stats for Palette Header
+            const counts = useMemo(() => {
+                const c = { answered: 0, not_answered: 0, marked: 0, marked_answered: 0, not_visited: 0 };
+                Object.values(status).forEach(s => {
+                    if (c[s] !== undefined) c[s]++;
+                });
+                return c;
+            }, [status]);
+
+            // --- RENDER ---
+            
+            // 1. RESULT SCREEN
+            if (isSubmitted) {
+                let score = 0, correct = 0, wrong = 0;
+                TEST_DATA.questions.forEach(q => {
+                    if (answers[q.id] === q.correctAnswer) {
+                        score += TEST_DATA.marksForCorrect;
+                        correct++;
+                    } else if (answers[q.id]) {
+                        score -= TEST_DATA.marksForWrong;
+                        wrong++;
+                    }
+                });
+
+                return (
+                    <div className="h-full overflow-y-auto bg-gray-50 p-4 md:p-8">
+                        <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+                            <div className="bg-blue-600 text-white p-8 text-center">
+                                <h1 className="text-3xl font-bold mb-2">Test Result</h1>
+                                <p className="opacity-90 font-medium">{TEST_DATA.title}</p>
+                            </div>
+                            <div className="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-gray-100">
+                                <div className="text-center p-4 bg-blue-50 rounded-lg">
+                                    <div className="text-xs text-gray-500 uppercase font-bold">Total Score</div>
+                                    <div className="text-2xl font-bold text-blue-600">{score} <span className="text-sm text-gray-400">/ {TEST_DATA.totalMarks}</span></div>
+                                </div>
+                                <div className="text-center p-4 bg-green-50 rounded-lg">
+                                    <div className="text-xs text-green-700 uppercase font-bold">Correct</div>
+                                    <div className="text-2xl font-bold text-green-600">{correct}</div>
+                                </div>
+                                <div className="text-center p-4 bg-red-50 rounded-lg">
+                                    <div className="text-xs text-red-700 uppercase font-bold">Wrong</div>
+                                    <div className="text-2xl font-bold text-red-600">{wrong}</div>
+                                </div>
+                                <div className="text-center p-4 bg-gray-100 rounded-lg">
+                                    <div className="text-xs text-gray-600 uppercase font-bold">Attempted</div>
+                                    <div className="text-2xl font-bold text-gray-700">{correct + wrong}</div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-gray-50">
+                                <h2 className="text-xl font-bold text-gray-800 mb-4">Detailed Solutions</h2>
+                                <div className="space-y-4">
+                                    {TEST_DATA.questions.map((q, i) => {
+                                        const userAns = answers[q.id];
+                                        const isCorrect = userAns === q.correctAnswer;
+                                        const isSkipped = !userAns;
+                                        let borderColor = isCorrect ? 'border-green-500' : (isSkipped ? 'border-gray-300' : 'border-red-500');
+                                        let bgClass = isCorrect ? 'bg-green-50' : (isSkipped ? 'bg-white' : 'bg-red-50');
+
+                                        return (
+                                            <div key={q.id} className={`border-l-4 ${borderColor} ${bgClass} p-4 rounded shadow-sm bg-white`}>
+                                                <div className="flex gap-2 mb-2">
+                                                    <span className="font-bold text-gray-500">Q{i+1}.</span>
+                                                    <div className="flex-1 font-medium text-gray-800 whitespace-pre-line">{q.question}</div>
+                                                </div>
+                                                <div className="ml-6 space-y-1 text-sm mb-3">
+                                                    {q.options.map(opt => (
+                                                        <div key={opt.id} className={`flex items-center gap-2 ${opt.id === q.correctAnswer ? 'text-green-700 font-bold' : (opt.id === userAns ? 'text-red-600 line-through' : 'text-gray-500')}`}>
+                                                            {opt.id === q.correctAnswer ? "✓" : (opt.id === userAns ? "✗" : "○")} {opt.text}
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                <div className="ml-6 p-3 bg-blue-50 text-blue-900 text-sm rounded border border-blue-100">
+                                                    <strong className="block mb-1 flex items-center gap-2"><Icons.Info/> Explanation:</strong>
+                                                    {q.explanation}
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = TEST_DATA.questions[currentQIndex];
+
+            // 2. TEST INTERFACE
+            return (
+                <div className="flex flex-col h-full">
+                    {/* Header */}
+                    <header className="bg-blue-600 text-white h-14 flex items-center justify-between px-4 shadow z-20">
+                        <div className="font-bold text-lg tracking-wide">{TEST_DATA.organization}</div>
+                        <div className="font-medium text-sm hidden md:block">{TEST_DATA.title}</div>
+                        <div className="flex items-center gap-4">
+                            <div className="flex items-center gap-2 bg-white/20 px-3 py-1 rounded">
+                                <span className="text-xs uppercase opacity-80">Time Left:</span>
+                                <span className="font-mono font-bold text-lg">{formatTime(timeLeft)}</span>
+                            </div>
+                            <button className="md:hidden" onClick={() => setIsPaletteOpen(!isPaletteOpen)}><Icons.Menu /></button>
+                        </div>
+                    </header>
+
+                    {/* Main Body */}
+                    <div className="flex-1 flex overflow-hidden relative">
+                        
+                        {/* Question Area (Left) */}
+                        <div className="flex-1 flex flex-col bg-white w-full">
+                            {/* Question Content */}
+                            <div className="flex-1 overflow-y-auto p-4 md:p-8">
+                                <div className="max-w-4xl mx-auto">
+                                    <div className="flex gap-4 mb-6">
+                                        <span className="font-bold text-lg text-gray-500 pt-1">Q{currentQIndex + 1}.</span>
+                                        <div className="text-lg font-medium text-gray-800 leading-relaxed whitespace-pre-line">
+                                            {currentQuestion.question}
+                                        </div>
+                                    </div>
+
+                                    <div className="space-y-3 ml-0 md:ml-10">
+                                        {currentQuestion.options.map(opt => (
+                                            <div 
+                                                key={opt.id}
+                                                onClick={() => handleOptionSelect(opt.id)}
+                                                className={`p-3 md:p-4 border-2 rounded-lg cursor-pointer flex items-start gap-3 transition-all hover:bg-gray-50 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600 bg-blue-50' : 'border-gray-200'}`}
+                                            >
+                                                <div className={`mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${answers[currentQuestion.id] === opt.id ? 'border-blue-600' : 'border-gray-400'}`}>
+                                                    {answers[currentQuestion.id] === opt.id && <div className="w-2.5 h-2.5 bg-blue-600 rounded-full"></div>}
+                                                </div>
+                                                <span className="text-gray-700">{opt.text}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            {/* Footer Buttons */}
+                            <div className="h-16 bg-white border-t flex items-center justify-between px-4 md:px-8 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-10">
+                                <div className="flex gap-2">
+                                    <button onClick={handleMarkForReview} className="px-3 py-2 md:px-4 md:py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Mark for Review & Next</span>
+                                        <span className="md:hidden">Review</span>
+                                    </button>
+                                    <button onClick={handleClearResponse} className="px-3 py-2 md:px-4 md:py-2 border border-gray-300 text-gray-600 rounded hover:bg-gray-100 font-medium text-xs md:text-sm transition">
+                                        <span className="hidden md:inline">Clear Response</span>
+                                        <span className="md:hidden">Clear</span>
+                                    </button>
+                                </div>
+                                <button onClick={handleSaveAndNext} className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-bold text-sm md:text-base shadow-md transition transform active:scale-95">
+                                    Save & Next
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Palette Sidebar (Right) */}
+                        <div className={`absolute inset-y-0 right-0 w-80 bg-white shadow-2xl transform transition-transform duration-300 z-30 flex flex-col border-l ${isPaletteOpen ? 'translate-x-0' : 'translate-x-full'} md:translate-x-0 md:relative`}>
+                            
+                            {/* User Info */}
+                            <div className="bg-blue-50 p-4 border-b flex items-center gap-3">
+                                <div className="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-gray-600"><Icons.User /></div>
+                                <div>
+                                    <div className="font-bold text-sm text-gray-800">Candidate Name</div>
+                                    <div className="text-xs text-gray-500">ExamTym Student</div>
+                                </div>
+                                <button className="ml-auto md:hidden" onClick={() => setIsPaletteOpen(false)}>✕</button>
+                            </div>
+
+                            {/* Legend */}
+                            <div className="p-3 grid grid-cols-2 gap-2 text-xs bg-white border-b">
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-answered flex items-center justify-center"></div> Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_answered flex items-center justify-center"></div> Not Answered</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-not_visited border flex items-center justify-center"></div> Not Visited</div>
+                                <div className="flex items-center gap-2"><div className="w-4 h-4 rounded status-marked flex items-center justify-center"></div> Marked for Review</div>
+                                <div className="flex items-center gap-2 col-span-2"><div className="w-4 h-4 rounded status-marked_answered flex items-center justify-center"></div> Ans & Marked for Review (Evaluated)</div>
+                            </div>
+
+                            {/* Counts */}
+                            <div className="bg-gray-100 p-2 grid grid-cols-4 gap-1 text-center text-xs border-b">
+                                <div className="bg-green-100 text-green-800 rounded p-1"><strong>{counts.answered}</strong><br/>Ans</div>
+                                <div className="bg-red-100 text-red-800 rounded p-1"><strong>{counts.not_answered}</strong><br/>Not Ans</div>
+                                <div className="bg-purple-100 text-purple-800 rounded p-1"><strong>{counts.marked + counts.marked_answered}</strong><br/>Marked</div>
+                                <div className="bg-white text-gray-600 border rounded p-1"><strong>{counts.not_visited}</strong><br/>Visit</div>
+                            </div>
+
+                            {/* Grid */}
+                            <div className="flex-1 overflow-y-auto p-4 content-start">
+                                <div className="font-bold text-gray-700 mb-2 text-sm">Choose a Question:</div>
+                                <div className="grid grid-cols-4 gap-2">
+                                    {TEST_DATA.questions.map((q, idx) => (
+                                        <button 
+                                            key={q.id}
+                                            onClick={() => handlePaletteClick(idx)}
+                                            className={`h-9 w-full flex items-center justify-center font-semibold text-sm border rounded hover:opacity-80 transition ${currentQIndex === idx ? 'current-question' : ''} status-${status[q.id]}`}
+                                        >
+                                            {idx + 1}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Submit Button */}
+                            <div className="p-4 border-t bg-gray-50">
+                                <button onClick={handleSubmit} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded shadow transition transform active:scale-95">
+                                    Submit Test
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                    
+                    {/* Mobile Overlay */}
+                    {isPaletteOpen && <div className="fixed inset-0 bg-black/50 z-20 md:hidden" onClick={() => setIsPaletteOpen(false)}></div>}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
